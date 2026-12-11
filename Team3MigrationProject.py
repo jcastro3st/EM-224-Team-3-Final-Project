@@ -275,16 +275,14 @@ plt.tight_layout()
 plt.show()
 
 
-latest_data = df[df["Year"] == 2019]                                #Origin and Destination (2019)
-
-origin_columns = list(df.columns[7:])
+latest_data = df[df["Year"] == 2019]
 
 origin_columns = [
-    col for col in origin_columns
+    col for col in df.columns[7:]
     if col not in ["Other North", "Other South"]
 ]
 
-world_2019 = latest_data[
+world_2019 = latest_data[                                           #Top 10 countries of origin
     latest_data["Destination"] == "WORLD"
 ]
 
@@ -294,7 +292,7 @@ top_10_origins = origin_totals_2019.sort_values(
     ascending=False
 ).head(10).index.tolist()
 
-destination_data_2019 = latest_data[
+destination_data_2019 = latest_data[                                #Top 10 destination countries
     (latest_data["Code"].notna()) &
     (latest_data["Code"] < 900)
 ]
@@ -307,11 +305,39 @@ heatmap_data = destination_data_2019[
     destination_data_2019["Destination"].isin(top_10_destinations)
 ].set_index("Destination")[top_10_origins]
 
-plt.figure(figsize=(13, 8))                                            #Graph, Top Origin and Destination Countries (2019) Heatmap
+heatmap_data = heatmap_data.reindex(
+    index=top_10_destinations,
+    columns=top_10_origins
+)
 
-plt.imshow(heatmap_data, aspect="auto")
+values = heatmap_data.to_numpy(dtype=float)
 
-plt.colorbar(label="Migrant Stock")
+masked_values = np.ma.masked_where(
+    ~np.isfinite(values) | (values <= 0),
+    values
+)
+
+positive_values = values[np.isfinite(values) & (values > 0)]
+
+plt.figure(figsize=(15, 10))                                    #Graph, Top Origin and Destination Countries (2019) Heatmap
+
+cmap = plt.cm.viridis.copy()
+cmap.set_bad("lightgray")
+
+heatmap = plt.imshow(
+    masked_values,
+    aspect="auto",
+    cmap=cmap,
+    norm=LogNorm(
+    vmin=positive_values.min(),
+    vmax=positive_values.max()
+    )
+)
+
+plt.colorbar(
+    heatmap,
+    label="Migrant Stock (Logarithmic Scale)"
+)
 
 plt.xticks(
     range(len(top_10_origins)),
@@ -321,13 +347,99 @@ plt.xticks(
 )
 
 plt.yticks(
-    range(len(heatmap_data.index)),
-    heatmap_data.index
+    range(len(top_10_destinations)),
+    top_10_destinations
 )
+
+for i in range(len(top_10_destinations)):
+    for j in range(len(top_10_origins)):
+        value = values[i, j]
+
+        if np.isfinite(value) and value > 0:
+            plt.text(
+                j, i,
+                f"{value / 1_000_000:.1f}M",
+                ha="center",
+                va="center",
+                color="white",
+                fontsize=8
+            )
+        else:
+            plt.text(
+                j, i,
+                "N/A",
+                ha="center",
+                va="center",
+                color="black",
+                fontsize=8
+            )
 
 plt.title("Top Origin and Destination Countries (2019)")
 plt.xlabel("Country of Origin")
 plt.ylabel("Destination Country")
 
+plt.tight_layout()
+plt.show()
+
+
+
+income_groups = [
+    "High-income countries",
+    "Middle-income countries",
+    "Low-income countries"
+]
+
+income_data = df[
+    df["Destination"].isin(income_groups)
+]
+
+income_trend = income_data.pivot_table(
+    index="Year",
+    columns="Destination",
+    values="Total",
+    aggfunc="sum"
+)
+
+plt.figure(figsize=(11, 6))                                 #Graph, Migrant Stock Trends by Income Group (1990-2019)
+for group in income_groups:
+    plt.plot(
+        income_trend.index,
+        income_trend[group],
+        marker="o",
+        label=group
+    )
+
+plt.title("Migrant Stock Trends by Income Group (1990-2019)")
+plt.xlabel("Year")
+plt.ylabel("Migrant Stock")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+
+
+region_comparison = df[
+    (df["Year"].isin([1990, 2019])) &
+    (df["Destination"].isin(regions))
+]
+
+region_comparison = region_comparison.pivot_table(
+    index="Destination",
+    columns="Year",
+    values="Total",
+    aggfunc="sum"
+)
+
+region_comparison.plot(
+    kind="bar",
+    figsize=(12, 7)
+)
+
+plt.title("Migrant Stock by Region: 1990 vs. 2019")             #Graph, Migrant Stock by Region: 1990 vs. 2019
+plt.xlabel("Geographic Region")
+plt.ylabel("Migrant Stock")
+plt.xticks(rotation=30, ha="right")
+plt.legend(title="Year")
 plt.tight_layout()
 plt.show()
