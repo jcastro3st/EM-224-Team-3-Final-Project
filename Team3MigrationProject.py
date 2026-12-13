@@ -7,6 +7,8 @@ December 16, 2026
 
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import LogNorm
 from wordcloud import WordCloud
 
 df = pd.read_csv("UN_Migrations.csv", header=None, low_memory=False)
@@ -129,6 +131,7 @@ plt.tight_layout()
 plt.show()
 
 
+
 plt.figure(figsize=(12, 6))                                         #Graph, Top countries of origin
 
 top_origins.sort_values().plot(kind="barh")
@@ -138,6 +141,7 @@ plt.xlabel("Cumulative Migrant Population")
 plt.ylabel("Country of Origin")
 plt.tight_layout()
 plt.show()
+
 
 
 country_destinations = df[                                          #Top 15 Destination Countries
@@ -165,6 +169,7 @@ plt.tight_layout()
 plt.show()
 
 
+
 world_trend = df[df["Destination"] == "WORLD"].groupby(             #World migration over time
     "Year"
 )["Total"].sum().sort_index()
@@ -179,6 +184,7 @@ plt.ylabel("Migrant Stock")
 plt.grid(True)
 plt.tight_layout()
 plt.show()
+
 
 
 development_groups = [                                              #Developed and less developed regions
@@ -216,6 +222,7 @@ plt.tight_layout()
 plt.show()
 
 
+
 latest_year = 2019                                                  #Geographic distribution in 2019
 
 region_2019 = df[
@@ -242,9 +249,10 @@ plt.legend(
     bbox_to_anchor=(1, 0.5)
 )
 
-plt.title("Distribution of Migrant Stock by Region (2019)")
+plt.title("Migrant Stock Distribution by Region (2019)")
 plt.tight_layout()
 plt.show()
+
 
 
 destination_cloud_data = country_destinations.groupby(              #Destination country distribution
@@ -273,6 +281,7 @@ plt.axis("off")
 plt.title("Major Destination Countries (1990-2019)")
 plt.tight_layout()
 plt.show()
+
 
 
 latest_data = df[df["Year"] == 2019]
